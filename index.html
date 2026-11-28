@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ENIGMA CIPHER</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      background: #070b14;
+      color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 540px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+    }
+    h1 {
+      margin: 0 0 20px;
+      font-family: monospace;
+      font-size: 1.3rem;
+      color: #00f5d4;
+      letter-spacing: 1px;
+    }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #94a3b8;
+    }
+    .keys {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .keys input {
+      flex: 1;
+      width: 100%;
+      background: #070b14;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #00f5d4;
+      text-align: center;
+      outline: none;
+    }
+    .keys input:focus { border-color: #00f5d4; }
+    .hyphen {
+      font-family: monospace;
+      font-size: 1.4rem;
+      color: #475569;
+      font-weight: bold;
+    }
+    textarea {
+      width: 100%;
+      height: 100px;
+      background: #070b14;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      color: #f8fafc;
+      font-family: monospace;
+      font-size: 1rem;
+      resize: vertical;
+      outline: none;
+      margin-bottom: 16px;
+    }
+    textarea:focus { border-color: #38bdf8; }
+    textarea.out {
+      color: #00f5d4;
+      border-color: rgba(0, 245, 212, 0.35);
+      margin-bottom: 0;
+    }
+    .btn-main {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #00f5d4, #0284c7);
+      color: #041019;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 18px;
+    }
+    .btn-mini {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .msg {
+      font-size: 0.8rem;
+      color: #fbbf24;
+      min-height: 1.2em;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ENIGMA // CIPHER</h1>
+
+    <div class="label-row">
+      <span>キー（2桁の数字 × 3）</span>
+      <button type="button" class="btn-mini" onclick="setRandom()">🎲 ランダム</button>
+    </div>
+    <div class="keys">
+      <input type="text" id="k1" inputmode="numeric" maxlength="2" value="11" placeholder="00">
+      <span class="hyphen">-</span>
+      <input type="text" id="k2" inputmode="numeric" maxlength="2" value="45" placeholder="00">
+      <span class="hyphen">-</span>
+      <input type="text" id="k3" inputmode="numeric" maxlength="2" value="14" placeholder="00">
+    </div>
+
+    <div class="label-row
