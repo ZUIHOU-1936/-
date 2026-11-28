@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>回転式換字暗号機</title>
+  <title>ナ号鍵式通信機二一型戊</title>
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
     body {
       margin: 0;
       min-height: 100vh;
@@ -29,10 +31,16 @@
       border-bottom: 1px solid #d8d2c7;
       padding-bottom: 10px;
       margin-bottom: 20px;
-      font-size: 0.95rem;
+      font-size: 1rem;
       font-weight: bold;
       display: flex;
       justify-content: space-between;
+      align-items: center;
+    }
+    .sub-tag {
+      font-size: 0.8rem;
+      color: #5c564d;
+      font-weight: normal;
     }
     .prompt-row {
       display: flex;
@@ -40,10 +48,7 @@
       align-items: center;
       margin-bottom: 8px;
       font-size: 0.85rem;
-    }
-    .prompt-label::before {
-      content: "$ ";
-      color: #787166;
+      font-weight: bold;
     }
     .key-group {
       display: flex;
@@ -118,7 +123,7 @@
       background-color: #efeae1;
       border: 1px solid #262422;
       margin-bottom: 14px;
-      text-align: left;
+      text-align: center;
     }
     .btn-exec:hover {
       background-color: #262422;
@@ -139,13 +144,13 @@
 <body>
   <div class="shell-window">
     <div class="shell-header">
-      <span>ナ号鍵式通信機型丁</span>
-      <span>[百三十二文字盤]</span>
+      <span>ナ号鍵式通信機二一型戊</span>
+      <span class="sub-tag">[百三十二文字盤]</span>
     </div>
 
     <div class="prompt-row">
-      <span class="prompt-label">暗号鍵設定（二桁数字×三組）</span>
-      <button type="button" id="btnRand">[乱数生成]</button>
+      <span>暗号鍵設定（二桁数字×三組）</span>
+      <button type="button" id="btnRand" onclick="doRandom()">[乱数生成]</button>
     </div>
     <div class="key-group">
       <input type="text" id="k1" inputmode="numeric" maxlength="2" value="11">
@@ -156,199 +161,237 @@
     </div>
 
     <div class="prompt-row">
-      <span class="prompt-label">標準入力（平文／暗号文）</span>
-      <button type="button" id="btnClear">[消去]</button>
+      <span>標準入力（平文／暗号文）</span>
+      <button type="button" id="btnClear" onclick="doClear()">[消去]</button>
     </div>
     <textarea id="inText" placeholder="此処ニ原文又ハ暗号文ヲ入力..."></textarea>
 
-    <button type="button" class="btn-exec" id="btnExec">実行 --暗号・復号変換</button>
+    <button type="button" class="btn-exec" id="btnExec" onclick="doExec()">暗号・復号変換 実行</button>
     <div class="status-line" id="msg">&gt; 待機中</div>
 
     <div class="prompt-row">
-      <span class="prompt-label">標準出力（変換結果）</span>
+      <span>標準出力（変換結果）</span>
       <div class="cmd-group">
-        <button type="button" id="btnSwap">[上下入替]</button>
-        <button type="button" id="btnCopy">[複製]</button>
+        <button type="button" id="btnSwap" onclick="doSwap()">[上下入替]</button>
+        <button type="button" id="btnCopy" onclick="doCopy()">[複製]</button>
       </div>
     </div>
     <textarea id="outText" class="readonly-box" readonly placeholder="此処ニ変換結果ガ出力サレマス..."></textarea>
   </div>
 
   <script>
-    (function() {
-      var CHARS = (
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" +
-        "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン" +
-        "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッー" +
-        "!?.,-_/@#$%&*+="
-      ).split("");
-      var N = CHARS.length;
+    var CHAR_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッー!?.,-_/@#$%&*+=";
+    var TABLE_LEN = CHAR_TABLE.length;
 
-      function toHalf(str) {
-        return str.replace(/[！-～]/g, function(s) {
-          return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
-        });
+    function normalizeChar(ch) {
+      var code = ch.charCodeAt(0);
+      if (code >= 65281 && code <= 65374) {
+        code = code - 65248;
       }
-
-      function norm(ch) {
-        var c = toHalf(ch).toUpperCase();
-        return c.replace(/[\u3041-\u3096]/g, function(s) {
-          return String.fromCharCode(s.charCodeAt(0) + 0x60);
-        });
+      if (code >= 97 && code <= 122) {
+        code = code - 32;
       }
+      if (code >= 12353 && code <= 12438) {
+        code = code + 96;
+      }
+      return String.fromCharCode(code);
+    }
 
-      function prng(seed) {
-        var h = 2166136261 >>> 0;
-        for (var i = 0; i < seed.length; i++) {
-          h ^= seed.charCodeAt(i);
-          h = Math.imul(h, 16777619);
+    function normalizeDigits(str) {
+      var out = "";
+      for (var i = 0; i < str.length; i++) {
+        var code = str.charCodeAt(i);
+        if (code >= 65296 && code <= 65305) {
+          out += String.fromCharCode(code - 65248);
+        } else {
+          out += str.charAt(i);
         }
-        return function() {
-          h += 0x6D2B79F5;
-          var t = Math.imul(h ^ (h >>> 15), 1 | h);
-          t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
       }
+      return out;
+    }
 
-      function makeRotor(rand) {
-        var f = [];
-        for (var i = 0; i < N; i++) f.push(i);
-        for (var i = N - 1; i > 0; i--) {
-          var j = Math.floor(rand() * (i + 1));
-          var tmp = f[i]; f[i] = f[j]; f[j] = tmp;
-        }
-        var b = new Array(N);
-        for (var i = 0; i < N; i++) b[f[i]] = i;
-        return { f: f, b: b };
+    function isTwoDigits(str) {
+      if (str.length !== 2) return false;
+      var c0 = str.charCodeAt(0);
+      var c1 = str.charCodeAt(1);
+      return (c0 >= 48 && c0 <= 57 && c1 >= 48 && c1 <= 57);
+    }
+
+    function createGenerator(seedText) {
+      var h = 2166136261;
+      for (var i = 0; i < seedText.length; i++) {
+        h = h ^ seedText.charCodeAt(i);
+        h = Math.imul(h, 16777619);
       }
+      return function() {
+        h = (h + 1831565813) | 0;
+        var t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
 
-      function makeReflector(rand) {
-        var p = [];
-        for (var i = 0; i < N; i++) p.push(i);
-        for (var i = N - 1; i > 0; i--) {
-          var j = Math.floor(rand() * (i + 1));
-          var tmp = p[i]; p[i] = p[j]; p[j] = tmp;
-        }
-        var r = new Array(N);
-        for (var i = 0; i < N; i += 2) {
-          r[p[i]] = p[i + 1];
-          r[p[i + 1]] = p[i];
-        }
-        return r;
+    function buildRotor(rand) {
+      var forward = [];
+      var i, j, tmp;
+      for (i = 0; i < TABLE_LEN; i++) {
+        forward.push(i);
       }
+      for (i = TABLE_LEN - 1; i > 0; i--) {
+        j = Math.floor(rand() * (i + 1));
+        tmp = forward[i];
+        forward[i] = forward[j];
+        forward[j] = tmp;
+      }
+      var backward = new Array(TABLE_LEN);
+      for (i = 0; i < TABLE_LEN; i++) {
+        backward[forward[i]] = i;
+      }
+      return { f: forward, b: backward };
+    }
 
+    function buildReflector(rand) {
+      var pool = [];
+      var i, j, tmp;
+      for (i = 0; i < TABLE_LEN; i++) {
+        pool.push(i);
+      }
+      for (i = TABLE_LEN - 1; i > 0; i--) {
+        j = Math.floor(rand() * (i + 1));
+        tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+      }
+      var ref = new Array(TABLE_LEN);
+      for (i = 0; i < TABLE_LEN; i += 2) {
+        ref[pool[i]] = pool[i + 1];
+        ref[pool[i + 1]] = pool[i];
+      }
+      return ref;
+    }
+
+    function setStatus(text) {
+      var el = document.getElementById("msg");
+      if (el) el.textContent = "> " + text;
+    }
+
+    function doRandom() {
+      var ids = ["k1", "k2", "k3"];
+      for (var i = 0; i < ids.length; i++) {
+        var r = Math.floor(Math.random() * 100);
+        var s = r < 10 ? "0" + r : "" + r;
+        document.getElementById(ids[i]).value = s;
+      }
+      setStatus("乱数鍵ヲ設定シマシタ");
+    }
+
+    function doClear() {
+      document.getElementById("inText").value = "";
+      document.getElementById("outText").value = "";
+      setStatus("全消去完了");
+    }
+
+    function doSwap() {
+      var outEl = document.getElementById("outText");
+      var inEl = document.getElementById("inText");
+      if (!outEl.value) {
+        setStatus("異常終了：標準出力ガ空デス");
+        return;
+      }
+      inEl.value = outEl.value;
+      outEl.value = "";
+      setStatus("標準出力ヲ標準入力へ転送シマシタ");
+    }
+
+    function doCopy() {
+      var outEl = document.getElementById("outText");
+      if (!outEl.value) {
+        setStatus("異常終了：複製対象ガ空デス");
+        return;
+      }
+      outEl.focus();
+      outEl.select();
+      try {
+        document.execCommand("copy");
+        setStatus("変換結果ヲ複製シマシタ");
+      } catch (e) {
+        setStatus("複製失敗：手動デ選択シテ下サイ");
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(outEl.value).catch(function() {});
+      }
+    }
+
+    function doExec() {
       var k1El = document.getElementById("k1");
       var k2El = document.getElementById("k2");
       var k3El = document.getElementById("k3");
       var inEl = document.getElementById("inText");
       var outEl = document.getElementById("outText");
-      var msgEl = document.getElementById("msg");
 
-      document.getElementById("btnRand").addEventListener("click", function() {
-        var keys = [k1El, k2El, k3El];
-        for (var i = 0; i < keys.length; i++) {
-          var num = String(Math.floor(Math.random() * 100));
-          if (num.length < 2) num = "0" + num;
-          keys[i].value = num;
-        }
-        msgEl.textContent = "> 乱数鍵ヲ設定シマシタ";
-      });
+      var v1 = normalizeDigits(k1El.value.trim());
+      var v2 = normalizeDigits(k2El.value.trim());
+      var v3 = normalizeDigits(k3El.value.trim());
 
-      document.getElementById("btnClear").addEventListener("click", function() {
-        inEl.value = "";
-        outEl.value = "";
-        msgEl.textContent = "> 全消去完了";
-      });
+      if (!isTwoDigits(v1) || !isTwoDigits(v2) || !isTwoDigits(v3)) {
+        setStatus("異常終了：暗号鍵ハ全テ二桁数字（00〜99）デ指定セヨ");
+        return;
+      }
 
-      document.getElementById("btnSwap").addEventListener("click", function() {
-        if (!outEl.value) {
-          msgEl.textContent = "> 異常終了：標準出力ガ空デス";
-          return;
-        }
-        inEl.value = outEl.value;
-        outEl.value = "";
-        msgEl.textContent = "> 標準出力ヲ標準入力へ転送シマシタ";
-      });
+      k1El.value = v1;
+      k2El.value = v2;
+      k3El.value = v3;
 
-      document.getElementById("btnCopy").addEventListener("click", function() {
-        if (!outEl.value) {
-          msgEl.textContent = "> 異常終了：複製対象ガ空デス";
-          return;
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(outEl.value).then(function() {
-            msgEl.textContent = "> 変換結果ヲ複製シマシタ";
-          }).catch(function() {
-            outEl.select();
-            document.execCommand("copy");
-            msgEl.textContent = "> 変換結果ヲ複製シマシタ";
-          });
-        } else {
-          outEl.select();
-          document.execCommand("copy");
-          msgEl.textContent = "> 変換結果ヲ複製シマシタ";
-        }
-      });
+      var text = inEl.value;
+      if (!text) {
+        setStatus("異常終了：標準入力ガ空デス");
+        return;
+      }
 
-      document.getElementById("btnExec").addEventListener("click", function() {
-        var v1 = toHalf(k1El.value.trim());
-        var v2 = toHalf(k2El.value.trim());
-        var v3 = toHalf(k3El.value.trim());
+      var p1 = parseInt(v1, 10) % TABLE_LEN;
+      var p2 = parseInt(v2, 10) % TABLE_LEN;
+      var p3 = parseInt(v3, 10) % TABLE_LEN;
 
-        if (!/^\d{2}$/.test(v1) || !/^\d{2}$/.test(v2) || !/^\d{2}$/.test(v3)) {
-          msgEl.textContent = "> 異常終了：暗号鍵ハ全テ二桁数字（00〜99）デ指定セヨ";
-          return;
+      var rand = createGenerator("NAGO-21-BO-V1");
+      var r1 = buildRotor(rand);
+      var r2 = buildRotor(rand);
+      var r3 = buildRotor(rand);
+      var ref = buildReflector(rand);
+
+      var result = "";
+      for (var i = 0; i < text.length; i++) {
+        var raw = text.charAt(i);
+        var norm = normalizeChar(raw);
+        var idx = CHAR_TABLE.indexOf(norm);
+
+        if (idx === -1) {
+          result += raw;
+          continue;
         }
 
-        k1El.value = v1;
-        k2El.value = v2;
-        k3El.value = v3;
-
-        var text = inEl.value;
-        if (!text) {
-          msgEl.textContent = "> 異常終了：標準入力ガ空デス";
-          return;
-        }
-
-        var p1 = parseInt(v1, 10) % N;
-        var p2 = parseInt(v2, 10) % N;
-        var p3 = parseInt(v3, 10) % N;
-
-        var rand = prng("ENIGMA-2DIGIT-V1");
-        var r1 = makeRotor(rand);
-        var r2 = makeRotor(rand);
-        var r3 = makeRotor(rand);
-        var ref = makeReflector(rand);
-
-        var res = "";
-        for (var i = 0; i < text.length; i++) {
-          var raw = text.charAt(i);
-          var idx = CHARS.indexOf(norm(raw));
-          if (idx === -1) {
-            res += raw;
-            continue;
+        p1 = (p1 + 1) % TABLE_LEN;
+        if (p1 === 0) {
+          p2 = (p2 + 1) % TABLE_LEN;
+          if (p2 === 0) {
+            p3 = (p3 + 1) % TABLE_LEN;
           }
-          p1 = (p1 + 1) % N;
-          if (p1 === 0) {
-            p2 = (p2 + 1) % N;
-            if (p2 === 0) p3 = (p3 + 1) % N;
-          }
-          var c = idx;
-          c = (r1.f[(c + p1) % N] - p1 + N) % N;
-          c = (r2.f[(c + p2) % N] - p2 + N) % N;
-          c = (r3.f[(c + p3) % N] - p3 + N) % N;
-          c = ref[c];
-          c = (r3.b[(c + p3) % N] - p3 + N) % N;
-          c = (r2.b[(c + p2) % N] - p2 + N) % N;
-          c = (r1.b[(c + p1) % N] - p1 + N) % N;
-          res += CHARS[c];
         }
 
-        outEl.value = res;
-        msgEl.textContent = "> 変換完了 [使用鍵: " + v1 + "-" + v2 + "-" + v3 + "]";
-      });
-    })();
+        var c = idx;
+        c = (r1.f[(c + p1) % TABLE_LEN] - p1 + TABLE_LEN) % TABLE_LEN;
+        c = (r2.f[(c + p2) % TABLE_LEN] - p2 + TABLE_LEN) % TABLE_LEN;
+        c = (r3.f[(c + p3) % TABLE_LEN] - p3 + TABLE_LEN) % TABLE_LEN;
+        c = ref[c];
+        c = (r3.b[(c + p3) % TABLE_LEN] - p3 + TABLE_LEN) % TABLE_LEN;
+        c = (r2.b[(c + p2) % TABLE_LEN] - p2 + TABLE_LEN) % TABLE_LEN;
+        c = (r1.b[(c + p1) % TABLE_LEN] - p1 + TABLE_LEN) % TABLE_LEN;
+
+        result += CHAR_TABLE.charAt(c);
+      }
+
+      outEl.value = result;
+      setStatus("変換完了 [使用鍵: " + v1 + "-" + v2 + "-" + v3 + "]");
+    }
   </script>
 </body>
 </html>
